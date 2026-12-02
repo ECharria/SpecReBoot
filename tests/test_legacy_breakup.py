@@ -1,12 +1,11 @@
-from collections import namedtuple
 import random
+from collections import namedtuple
 
 import networkx as nx
 import numpy as np
 import pytest
 
 from specreboot.networking.networking import _filter_components
-
 
 EdgeData = namedtuple("EdgeData", ["u", "v", "w"])
 
@@ -65,7 +64,7 @@ def derive_edge_data(graph: nx.Graph) -> EdgeData:
 
 def run_legacy_filter(graph: nx.Graph, max_component_size: int) -> EdgeData:
     """Runs the legacy NetworkX component filtering logic."""
-    
+
     def _prune_component_edges(graph: nx.Graph, component_nodes) -> None:
         sub_edges = graph.subgraph(component_nodes).edges(data=True)
 
@@ -75,7 +74,8 @@ def run_legacy_filter(graph: nx.Graph, max_component_size: int) -> EdgeData:
             w = data["weight"]
             u, v = tuple(sorted((u, v)))
             return -w, u, v
-        # ⚠️ 
+
+        # ⚠️
 
         sorted_edges = sorted(sub_edges, key=sort_key, reverse=True)
 
@@ -84,8 +84,7 @@ def run_legacy_filter(graph: nx.Graph, max_component_size: int) -> EdgeData:
 
         weakest_edge = sorted_edges[0]
         graph.remove_edge(weakest_edge[0], weakest_edge[1])
-        return 
-
+        return
 
     if max_component_size == 0:
         return derive_edge_data(graph)

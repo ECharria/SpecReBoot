@@ -1,0 +1,54 @@
+# This CITATION.cff file was generated with cffinit.
+# Visit https://bit.ly/cffinit to generate yours today!
+
+cff-version: 1.2.0
+title: SpecReBoot
+message: >-
+  If you use this software, please cite it using the
+  metadata from this file.
+type: software
+authors:
+  - given-names: 'Esteban '
+    family-names: Charria Giron
+    email: charriagiron@wisc.edu
+    affiliation: ' Universidad de Wisconsin–Madison'
+    orcid: 'https://orcid.org/0000-0002-3823-1416'
+  - given-names: Laura Rosina
+    family-names: Torres Ortega
+    email: rosina.torresortega@wur.nl
+    affiliation: Wageningen University
+    orcid: 'https://orcid.org/0000-0003-4439-6740'
+  - given-names: Justin J.J.
+    family-names: van der Hooft
+    email: justin.vanderhooft@wur.nl
+    affiliation: Wageningen University
+    orcid: 'https://orcid.org/0000-0002-9340-5511'
+  - given-names: Marnix
+    family-names: Medema
+    email: marnix.medema@wur.nl
+    orcid: 'https://orcid.org/0000-0002-2191-2821'
+    affiliation: Wageningen University
+  - given-names: 'Joelle '
+    family-names: Mergola Greef
+    email: joelle.mergolagreef@wur.nl
+    orcid: 'https://orcid.org/0000-0002-7894-3039'
+    affiliation: Wageningen University
+identifiers:
+  - type: doi
+    value: 10.64898/2026.02.03.703446
+    description: Preprint of SpecReBoot
+repository-code: 'https://github.com/ECharria/SpecReBoot'
+url: 'https://specreboot.bioinformatics.nl/?job=53eeff16613e'
+abstract: >-
+  SpecReBoot brings the statistical rigor of phylogenetic
+  bootstrapping to mass spectrometry. It resamples spectral
+  features to estimate edge support and build consensus
+  molecular networks with quantified confidence.
+keywords:
+  - Mass Spectrometry
+  - Metabolomics
+  - Resampling
+  - Natural Products
+license: Apache-2.0
+version: ' 0.1.1'
+date-released: '2026-02-03'

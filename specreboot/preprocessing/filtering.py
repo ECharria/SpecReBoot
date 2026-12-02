@@ -1,16 +1,11 @@
-from typing import List, Tuple
-
 from matchms import Spectrum
-from matchms.filtering import normalize_intensities  # optional
-from matchms.filtering.default_pipelines import DEFAULT_FILTERS, CLEAN_PEAKS
+from matchms.filtering.default_pipelines import CLEAN_PEAKS, DEFAULT_FILTERS
 from matchms.filtering.SpectrumProcessor import SpectrumProcessor
 
 
 def general_cleaning(
-    spectra: List[Spectrum],
-    file_name: str,
-    create_report: bool = True
-) -> Tuple[List[Spectrum], dict]:
+    spectra: list[Spectrum], file_name: str, create_report: bool = True
+) -> tuple[list[Spectrum], dict]:
     """
     Clean and normalize spectra using the default Matchms filters.
 
@@ -46,10 +41,8 @@ def general_cleaning(
 
 
 def spectra_harmonization(
-    spectra: List[Spectrum],
-    file_name: str,
-    create_report: bool = True
-) -> Tuple[List[Spectrum], dict]:
+    spectra: list[Spectrum], file_name: str, create_report: bool = True
+) -> tuple[list[Spectrum], dict]:
     """
     Just from the gnps output, spectra is harmonized with very default filters, so keeping as most nodes are
 
