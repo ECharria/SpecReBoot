@@ -4,7 +4,18 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "specreboot"
-version = "0.1.0"
+version = "0.1.1"
+requires-python = ">=3.12"
+dependencies = [
+  "numpy<2.2",
+  "matchms==0.31.0",
+  "spec2vec",
+  "ms2deepscore==2.11",
+  "onnxruntime",
+]
+
+[project.optional-dependencies]
+dev = ["pytest", "ipykernel"]
 
 [project.scripts]
 specreboot = "specreboot.cli:cli"
