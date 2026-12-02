@@ -1,10 +1,11 @@
+import networkx as nx
 import numpy as np
 import pandas as pd
-import networkx as nx
 
 # ----------------------------------------------------------------------
 # Validation helpers
 # ----------------------------------------------------------------------
+
 
 def _validate_matrix_pair(df_a: pd.DataFrame, df_b: pd.DataFrame) -> None:
     """Validate that two DataFrames are square and aligned.
@@ -31,6 +32,7 @@ def _validate_matrix_pair(df_a: pd.DataFrame, df_b: pd.DataFrame) -> None:
 # ----------------------------------------------------------------------
 # Per-node degree filtering (max_links)
 # ----------------------------------------------------------------------
+
 
 def _apply_max_links(
     edge_mask: np.ndarray,
@@ -88,6 +90,7 @@ def _apply_max_links(
 # Component filtering
 # ----------------------------------------------------------------------
 
+
 def _filter_components(
     edge_mask: np.ndarray,
     u_nodes: np.ndarray,
@@ -137,8 +140,10 @@ def _filter_components(
     retired_groups = set()
 
     nr_of_nodes = max(np.max(u_nodes), np.max(v_nodes)) + 1
-    node_groups = np.arange(nr_of_nodes)   # each node starts in its own singleton cluster
-    group_sizes = np.ones(nr_of_nodes)     # every cluster starts with size 1
+    node_groups = np.arange(
+        nr_of_nodes
+    )  # each node starts in its own singleton cluster
+    group_sizes = np.ones(nr_of_nodes)  # every cluster starts with size 1
 
     # Work on a copy so the caller's array is not modified.
     sim = similarity_array.copy()
@@ -212,6 +217,7 @@ def _assign_cluster_ids(graph: nx.Graph) -> None:
 # Graph builders
 # ----------------------------------------------------------------------
 
+
 def build_base_graph(
     df_mean_sim: pd.DataFrame,
     df_support: pd.DataFrame,
@@ -271,7 +277,15 @@ def build_base_graph(
         mask &= _apply_max_links(mask, i_idx, j_idx, sim_vals, max_links, link_method)
 
     if max_component_size is not None:
-        mask &= _filter_components(mask, i_idx, j_idx, sim_vals, max_component_size, cosine_delta, retire_groups=True)
+        mask &= _filter_components(
+            mask,
+            i_idx,
+            j_idx,
+            sim_vals,
+            max_component_size,
+            cosine_delta,
+            retire_groups=True,
+        )
 
     edges = [
         (scan_ids[i], scan_ids[j], {"weight": float(s), "bootstrap_support": float(p)})
@@ -345,7 +359,15 @@ def build_thresh_graph(
         mask &= _apply_max_links(mask, i_idx, j_idx, sim_vals, max_links, link_method)
 
     if max_component_size is not None:
-        mask &= _filter_components(mask, i_idx, j_idx, sim_vals, max_component_size, cosine_delta, retire_groups=True)
+        mask &= _filter_components(
+            mask,
+            i_idx,
+            j_idx,
+            sim_vals,
+            max_component_size,
+            cosine_delta,
+            retire_groups=True,
+        )
 
     edges = [
         (scan_ids[i], scan_ids[j], {"weight": float(s), "bootstrap_support": float(p)})
@@ -423,22 +445,46 @@ def build_core_rescue_graph(
     sim_vals = sim[i_idx, j_idx]
     sup_vals = sup[i_idx, j_idx]
 
-    core_mask   = (sim_vals >= sim_core)      & (sup_vals >= support_core)
-    rescue_mask = (sim_vals >= sim_rescue_min) & (sim_vals < sim_core) & (sup_vals >= support_rescue)
+    core_mask = (sim_vals >= sim_core) & (sup_vals >= support_core)
+    rescue_mask = (
+        (sim_vals >= sim_rescue_min)
+        & (sim_vals < sim_core)
+        & (sup_vals >= support_rescue)
+    )
     either_mask = core_mask | rescue_mask
 
     if max_links is not None:
-        either_mask &= _apply_max_links(either_mask, i_idx, j_idx, sim_vals, max_links, link_method)
+        either_mask &= _apply_max_links(
+            either_mask, i_idx, j_idx, sim_vals, max_links, link_method
+        )
 
     if max_component_size is not None:
-        either_mask &= _filter_components(either_mask, i_idx, j_idx, sim_vals, max_component_size, cosine_delta, retire_groups=True)
+        either_mask &= _filter_components(
+            either_mask,
+            i_idx,
+            j_idx,
+            sim_vals,
+            max_component_size,
+            cosine_delta,
+            retire_groups=True,
+        )
 
     # Determine the class of each surviving edge: core takes priority.
     labels = np.where(core_mask[either_mask], "core", "rescued")
 
     edges = [
-        (scan_ids[i], scan_ids[j], {"weight": float(s), "bootstrap_support": float(p), "edge_class": str(lab)})
-        for i, j, s, p, lab in zip(i_idx[either_mask], j_idx[either_mask], sim_vals[either_mask], sup_vals[either_mask], labels)
+        (
+            scan_ids[i],
+            scan_ids[j],
+            {"weight": float(s), "bootstrap_support": float(p), "edge_class": str(lab)},
+        )
+        for i, j, s, p, lab in zip(
+            i_idx[either_mask],
+            j_idx[either_mask],
+            sim_vals[either_mask],
+            sup_vals[either_mask],
+            labels,
+        )
     ]
     G.add_edges_from(edges)
     _assign_cluster_ids(G)

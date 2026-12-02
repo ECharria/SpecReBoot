@@ -1,7 +1,8 @@
 import networkx as nx
 import numpy as np
 import pandas as pd
-from specreboot.networking.networking import _filter_components, _apply_max_links
+
+from specreboot.networking.networking import _apply_max_links, _filter_components
 
 
 def _filter_graph_by_component_size(
@@ -39,13 +40,22 @@ def _filter_graph_by_component_size(
     sim_array = np.array([d.get("weight", 0.0) for _, _, d in edges])
     edge_mask = np.ones(len(edges), dtype=bool)
     accepted = _filter_components(
-        edge_mask, u_nodes, v_nodes, sim_array, max_component_size, cosine_delta, retire_groups=True
+        edge_mask,
+        u_nodes,
+        v_nodes,
+        sim_array,
+        max_component_size,
+        cosine_delta,
+        retire_groups=True,
     )
     for (u, v, _), keep in zip(edges, accepted):
         if not keep:
             G.remove_edge(u, v)
 
-def _filter_graph_by_max_links(G: nx.Graph, max_links: int, link_method: str = "mutual") -> None:
+
+def _filter_graph_by_max_links(
+    G: nx.Graph, max_links: int, link_method: str = "mutual"
+) -> None:
     """NetworkX adapter for _apply_max_links. Removes edges in-place."""
     edges = list(G.edges(data=True))
     if not edges:
@@ -55,7 +65,9 @@ def _filter_graph_by_max_links(G: nx.Graph, max_links: int, link_method: str = "
     v_nodes = np.array([node_idx[v] for _, v, _ in edges])
     sim_array = np.array([d.get("weight", 0.0) for _, _, d in edges])
     edge_mask = np.ones(len(edges), dtype=bool)
-    accepted = _apply_max_links(edge_mask, u_nodes, v_nodes, sim_array, max_links, link_method)
+    accepted = _apply_max_links(
+        edge_mask, u_nodes, v_nodes, sim_array, max_links, link_method
+    )
     for (u, v, _), keep in zip(edges, accepted):
         if not keep:
             G.remove_edge(u, v)
@@ -70,6 +82,7 @@ def _make_node_only_copy(G_gnps: nx.Graph) -> nx.Graph:
     for n, attrs in G_gnps.nodes(data=True):
         G_new.add_node(n, **dict(attrs))
     return G_new
+
 
 def load_gnps_graph_and_id_map(
     graphml_path: str,
@@ -152,7 +165,9 @@ def add_threshold_edges_to_gnps_graph(
       - weight: sim
     """
     # Basic validation
-    if not isinstance(df_mean_sim, pd.DataFrame) or not isinstance(df_support, pd.DataFrame):
+    if not isinstance(df_mean_sim, pd.DataFrame) or not isinstance(
+        df_support, pd.DataFrame
+    ):
         raise TypeError("df_mean_sim and df_support must be pandas DataFrames.")
 
     if df_mean_sim.shape != df_support.shape:
@@ -165,7 +180,7 @@ def add_threshold_edges_to_gnps_graph(
         raise ValueError("DataFrame columns must match.")
 
     G = _make_node_only_copy(G_gnps)
-    nodes_in_graph = set(G.nodes())
+    set(G.nodes())
 
     ids = list(df_mean_sim.index)
 
@@ -195,7 +210,8 @@ def add_threshold_edges_to_gnps_graph(
                 G[u][v]["bootstrap_class"] = "threshold"
             else:
                 G.add_edge(
-                    u, v,
+                    u,
+                    v,
                     bootstrap_sim=sim,
                     bootstrap_support=sup,
                     bootstrap_class="threshold",
@@ -212,6 +228,7 @@ def add_threshold_edges_to_gnps_graph(
 
     nx.write_graphml(G, output_file)
     return G
+
 
 def add_rescued_edges_to_gnps_graph(
     G_gnps: nx.Graph,
@@ -317,7 +334,8 @@ def add_rescued_edges_to_gnps_graph(
                 G[u][v]["bootstrap_class"] = bclass
             else:
                 G.add_edge(
-                    u, v,
+                    u,
+                    v,
                     bootstrap_sim=sim,
                     bootstrap_support=sup,
                     bootstrap_class=bclass,

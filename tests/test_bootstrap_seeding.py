@@ -17,7 +17,8 @@ import pytest
 from matchms import Spectrum
 from matchms.similarity.FlashSimilarity import FlashSimilarity
 
-from specreboot.binning.binning import bin_spectra, global_bins as make_global_bins
+from specreboot.binning.binning import bin_spectra
+from specreboot.binning.binning import global_bins as make_global_bins
 from specreboot.bootstrapping import bootstrapping as bootstrapping_module
 from specreboot.bootstrapping.bootstrapping import (
     AUTO_BATCH_FEATURE_THRESHOLD,
@@ -35,7 +36,9 @@ def _make_spectra(n_spectra=8, n_peaks=15, seed=0):
     rng = np.random.default_rng(seed)
     spectra = []
     for i in range(n_spectra):
-        mz = np.sort(rng.choice(np.arange(100.0, 400.0, 1.0), size=n_peaks, replace=False))
+        mz = np.sort(
+            rng.choice(np.arange(100.0, 400.0, 1.0), size=n_peaks, replace=False)
+        )
         intensities = rng.random(n_peaks).astype("float32") + 0.1
         spectra.append(
             Spectrum(
@@ -102,7 +105,9 @@ def test_batch_size_does_not_change_the_result(dataset, similarity_metric, batch
     the bug this test guards against.
     """
     B = 20
-    chunked_sim, chunked_edge = _run(dataset, similarity_metric, B=B, batch_size=batch_size)
+    chunked_sim, chunked_edge = _run(
+        dataset, similarity_metric, B=B, batch_size=batch_size
+    )
     single_sim, single_edge = _run(dataset, similarity_metric, B=B, batch_size=B)
 
     np.testing.assert_array_equal(chunked_edge, single_edge)
@@ -142,7 +147,10 @@ def test_default_seed_is_unchanged():
 
 def test_batch_size_default_is_auto():
     """batch_size defaults to None, meaning 'resolve automatically'."""
-    assert inspect.signature(calculate_bootstrapping).parameters["batch_size"].default is None
+    assert (
+        inspect.signature(calculate_bootstrapping).parameters["batch_size"].default
+        is None
+    )
 
 
 @pytest.mark.parametrize(
@@ -163,7 +171,10 @@ def test_auto_batch_size_resolution(n_features, expected):
 def test_explicit_batch_size_is_honoured(explicit):
     """An explicit integer batch size is passed through unchanged."""
     assert _resolve_batch_size(explicit, B=20, n_features=10) == explicit
-    assert _resolve_batch_size(explicit, B=20, n_features=AUTO_BATCH_FEATURE_THRESHOLD) == explicit
+    assert (
+        _resolve_batch_size(explicit, B=20, n_features=AUTO_BATCH_FEATURE_THRESHOLD)
+        == explicit
+    )
 
 
 def test_small_dataset_runs_as_a_single_batch(dataset, similarity_metric, monkeypatch):
@@ -175,10 +186,14 @@ def test_small_dataset_runs_as_a_single_batch(dataset, similarity_metric, monkey
     original = bootstrapping_module.bootstrap_batch
 
     def recording_bootstrap_batch(*args, **kwargs):
-        seen_batches.append(list(args[5]))  # positional arg B: the batch's replicate indices
+        seen_batches.append(
+            list(args[5])
+        )  # positional arg B: the batch's replicate indices
         return original(*args, **kwargs)
 
-    monkeypatch.setattr(bootstrapping_module, "bootstrap_batch", recording_bootstrap_batch)
+    monkeypatch.setattr(
+        bootstrapping_module, "bootstrap_batch", recording_bootstrap_batch
+    )
 
     B = 12
     calculate_bootstrapping(
