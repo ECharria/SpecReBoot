@@ -159,7 +159,44 @@ def test_conservation_of_behavior(synthetic_data, tmp_path, request):
     with open(golden_file, "r", encoding="utf-8") as f:
         golden_snapshot = json.load(f)
 
-    assert current_snapshot == golden_snapshot, (
-        "Behavior change detected! Graph structures or metadata do not match "
-        "the reference file in golden_behavior.json."
+    _assert_snapshots_match(current_snapshot, golden_snapshot)
+
+
+def _assert_snapshots_match(current: dict, golden: dict, rel_tol: float = 1e-9) -> None:
+    """Compare snapshots: exact for topology, tolerant for float edge weights.
+
+    Last-ULP differences in float weights are expected across BLAS/numpy builds
+    (e.g. between a developer laptop and CI runners), so comparing float weights
+    with exact equality would make this test fail for reasons unrelated to the
+    graph-construction logic we actually want to protect.
+    """
+    assert set(current) == set(golden), (
+        f"Snapshot top-level keys differ: {set(current) ^ set(golden)}"
     )
+    for method_name in current:
+        cur, gold = current[method_name], golden[method_name]
+        assert cur["num_nodes"] == gold["num_nodes"], f"{method_name}: num_nodes"
+        assert cur["num_edges"] == gold["num_edges"], f"{method_name}: num_edges"
+        assert cur["nodes"] == gold["nodes"], f"{method_name}: node attributes"
+
+        assert len(cur["edges"]) == len(gold["edges"]), f"{method_name}: edge count"
+        for ce, ge in zip(cur["edges"], gold["edges"]):
+            assert (ce["u"], ce["v"]) == (ge["u"], ge["v"]), (
+                f"{method_name}: edge identity mismatch "
+                f"({ce['u']}-{ce['v']} vs {ge['u']}-{ge['v']})"
+            )
+            assert set(ce["data"]) == set(ge["data"]), (
+                f"{method_name} {ce['u']}-{ce['v']}: edge attribute keys differ"
+            )
+            for key, cur_val in ce["data"].items():
+                gold_val = ge["data"][key]
+                if isinstance(cur_val, float):
+                    assert cur_val == pytest.approx(gold_val, rel=rel_tol), (
+                        f"{method_name} edge {ce['u']}-{ce['v']} '{key}': "
+                        f"{cur_val} not within rel={rel_tol} of {gold_val}"
+                    )
+                else:
+                    assert cur_val == gold_val, (
+                        f"{method_name} edge {ce['u']}-{ce['v']} '{key}': "
+                        f"{cur_val} != {gold_val}"
+                    )
