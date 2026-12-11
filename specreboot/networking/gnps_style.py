@@ -180,7 +180,6 @@ def add_threshold_edges_to_gnps_graph(
         raise ValueError("DataFrame columns must match.")
 
     G = _make_node_only_copy(G_gnps)
-    set(G.nodes())
 
     ids = list(df_mean_sim.index)
 

@@ -137,8 +137,6 @@ def calculate_bootstrapping(
 
     all_history = []
 
-    time.perf_counter()
-
     for result in results:
         pair_similarities, pair_counts, edge_support, batch_history = result
 
@@ -148,7 +146,6 @@ def calculate_bootstrapping(
         total_edge_support += edge_support
         all_history += batch_history
 
-    time.perf_counter()
     total_end = time.perf_counter()
 
     # Calculate the mean similarity only where a pair was observed.
