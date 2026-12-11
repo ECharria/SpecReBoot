@@ -8,7 +8,10 @@ version = "0.1.1"
 description = "Confidence-aware spectral library matching and bootstrap-based molecular networking"
 readme = "README.md"
 requires-python = ">=3.12"
-license = { file = "LICENSE.txt" }
+# License intentionally omitted: repository currently contains conflicting
+# license information (LICENSE.txt vs README) and relicensing from the
+# original GPL-3.0 needs sign-off from all copyright holders. To be resolved
+# in a dedicated PR before first PyPI release.
 authors = [
     { name = "Laura Rosina Torres Ortega", email = "rosina.torresortega@wur.nl" },
     { name = "Esteban Charria Giron", email = "charriagiron@wisc.edu" },
@@ -21,7 +24,7 @@ keywords = ["mass-spectrometry", "metabolomics", "molecular-networking", "spec2v
 classifiers = [
     "Development Status :: 3 - Alpha",
     "Intended Audience :: Science/Research",
-    "License :: OSI Approved :: Apache Software License",
+    # License classifier intentionally omitted — see note above the authors field.
     "Programming Language :: Python :: 3.12",
     "Topic :: Scientific/Engineering :: Chemistry",
     "Topic :: Scientific/Engineering :: Bio-Informatics",
@@ -38,9 +41,9 @@ dependencies = [
 dev = ["pytest", "ipykernel", "ruff", "pre-commit"]
 
 [project.urls]
-Homepage = "https://github.com/ECharria/phylo2MS"
-Repository = "https://github.com/ECharria/phylo2MS"
-Issues = "https://github.com/ECharria/phylo2MS/issues"
+Homepage = "https://github.com/ECharria/SpecReBoot"
+Repository = "https://github.com/ECharria/SpecReBoot"
+Issues = "https://github.com/ECharria/SpecReBoot/issues"
 
 [project.scripts]
 specreboot = "specreboot.cli:cli"
