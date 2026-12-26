@@ -1,12 +1,13 @@
 # rebuild_gnps_graphs.py
 import argparse
-import pandas as pd
 from pathlib import Path
 
+import pandas as pd
+
 from specreboot.networking.gnps_style import (
-    load_gnps_graph_and_id_map,
-    add_threshold_edges_to_gnps_graph,
     add_rescued_edges_to_gnps_graph,
+    add_threshold_edges_to_gnps_graph,
+    load_gnps_graph_and_id_map,
 )
 
 
@@ -33,9 +34,9 @@ def main():
     df_edge_sup.index = range(1, len(df_edge_sup) + 1)
 
     # Sequential scan numbers (1,2,3...) match GraphML node IDs directly
-    df_mean_sim.index   = df_mean_sim.index.astype(str)
+    df_mean_sim.index = df_mean_sim.index.astype(str)
     df_mean_sim.columns = df_mean_sim.columns.map(lambda x: str(int(x)))
-    df_edge_sup.index   = df_edge_sup.index.astype(str)
+    df_edge_sup.index = df_edge_sup.index.astype(str)
     df_edge_sup.columns = df_edge_sup.columns.map(lambda x: str(int(x)))
 
     print("Index sample:", df_mean_sim.index[:5].tolist())

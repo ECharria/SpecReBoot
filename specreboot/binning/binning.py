@@ -1,9 +1,8 @@
 import numpy as np
 from matchms import Spectrum
-from typing import List
 
 
-def global_bins(spectra: List[Spectrum], decimals: int) -> List[float]:
+def global_bins(spectra: list[Spectrum], decimals: int) -> list[float]:
     """
     Compute global m/z bins across all spectra by rounding peak m/z values.
 
@@ -19,16 +18,12 @@ def global_bins(spectra: List[Spectrum], decimals: int) -> List[float]:
     list of float
         Sorted list of unique rounded m/z bin values.
     """
-    all_binned_mz = [
-        mz
-        for spec in spectra
-        for mz in np.round(spec.peaks.mz, decimals)
-    ]
+    all_binned_mz = [mz for spec in spectra for mz in np.round(spec.peaks.mz, decimals)]
 
     return sorted(set(all_binned_mz))
 
 
-def bin_spectra(spectra: List[Spectrum], decimals: int) -> List[Spectrum]:
+def bin_spectra(spectra: list[Spectrum], decimals: int) -> list[Spectrum]:
     """
     Create new spectra with rounded m/z values (binned peaks).
 

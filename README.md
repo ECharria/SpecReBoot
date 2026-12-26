@@ -2,6 +2,7 @@
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.18466798.svg)](https://doi.org/10.5281/zenodo.18466798)
 [![Repro Pack DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.18466976.svg)](https://doi.org/10.5281/zenodo.18466976)
 [![Web app](https://img.shields.io/badge/web%20app-specreboot.bioinformatics.nl-7d349a)](https://specreboot.bioinformatics.nl)
+[![FAIR checklist badge](https://fairsoftwarechecklist.net/badge.svg)](https://fairsoftwarechecklist.net/v0.2?f=21&a=31010&i=30000&r=122)
 
 *Statistical bootstrapping for spectral similarity and molecular networking*
 

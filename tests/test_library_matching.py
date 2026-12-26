@@ -9,6 +9,7 @@ assertions meaningful rather than merely smoke tests.
 Both files are small enough to live in the repository (39 KB and 415 KB), so the
 suite needs no external data.
 """
+
 from pathlib import Path
 
 import pytest
@@ -48,7 +49,11 @@ def matched(queries, library):
             query_spectrum=spectrum,
             library_spectra=library,
             similarity_metric=ModifiedCosine(),
-            B=20, top_n=10, score_threshold=0.7, decimals=2, seed=42,
+            B=20,
+            top_n=10,
+            score_threshold=0.7,
+            decimals=2,
+            seed=42,
             precursor_mz_tolerance_da=0.02,
         )
         out.append((spectrum, result))
@@ -58,7 +63,9 @@ def matched(queries, library):
 class TestDataset:
     def test_queries_are_present_in_the_library(self, queries, library):
         library_ids = {get_spectrum_id(s) for s in library}
-        missing = [get_spectrum_id(q) for q in queries if get_spectrum_id(q) not in library_ids]
+        missing = [
+            get_spectrum_id(q) for q in queries if get_spectrum_id(q) not in library_ids
+        ]
         assert not missing, f"queries with no true match in the library: {missing}"
 
     def test_every_query_is_annotated(self, queries):
@@ -74,9 +81,13 @@ class TestRetrieval:
         missed = []
         for spectrum, result in matched:
             stats = result.candidate_stats
-            if not len(stats) or str(stats.iloc[0]["candidate_id"]) != get_spectrum_id(spectrum):
+            if not len(stats) or str(stats.iloc[0]["candidate_id"]) != get_spectrum_id(
+                spectrum
+            ):
                 missed.append(get_spectrum_id(spectrum))
-        assert not missed, f"{len(missed)} queries did not rank their own spectrum first: {missed}"
+        assert not missed, (
+            f"{len(missed)} queries did not rank their own spectrum first: {missed}"
+        )
 
     def test_the_true_match_is_fully_supported(self, matched):
         """A self-match survives every replicate, so support should be 1.0."""
@@ -86,9 +97,16 @@ class TestRetrieval:
 
     def test_reports_every_documented_metric(self, matched):
         expected = {
-            "candidate_id", "original_score", "original_rank", "match_support",
-            "score_mean", "score_std", "top1_stability", "top3_stability",
-            "top5_stability", "mean_rank",
+            "candidate_id",
+            "original_score",
+            "original_rank",
+            "match_support",
+            "score_mean",
+            "score_std",
+            "top1_stability",
+            "top3_stability",
+            "top5_stability",
+            "mean_rank",
         }
         _, result = matched[0]
         assert expected <= set(result.candidate_stats.columns)
@@ -100,14 +118,21 @@ class TestRetrieval:
 
     def test_results_are_deterministic_for_a_fixed_seed(self, queries, library):
         kwargs = dict(
-            library_spectra=library, similarity_metric=ModifiedCosine(),
-            B=10, top_n=5, score_threshold=0.7, decimals=2, seed=7,
+            library_spectra=library,
+            similarity_metric=ModifiedCosine(),
+            B=10,
+            top_n=5,
+            score_threshold=0.7,
+            decimals=2,
+            seed=7,
             precursor_mz_tolerance_da=0.02,
         )
         first = confidence_aware_match(query_spectrum=queries[0], **kwargs)
         second = confidence_aware_match(query_spectrum=queries[0], **kwargs)
-        assert first.candidate_stats["match_support"].tolist() == \
-               second.candidate_stats["match_support"].tolist()
+        assert (
+            first.candidate_stats["match_support"].tolist()
+            == second.candidate_stats["match_support"].tolist()
+        )
 
 
 class TestPrecursorTolerance:
@@ -134,9 +159,14 @@ class TestPrecursorTolerance:
         tops = []
         for tol in (0.02, 5.0):
             result = confidence_aware_match(
-                query_spectrum=query, library_spectra=library,
-                similarity_metric=ModifiedCosine(), B=10, top_n=10,
-                score_threshold=0.7, decimals=2, seed=42,
+                query_spectrum=query,
+                library_spectra=library,
+                similarity_metric=ModifiedCosine(),
+                B=10,
+                top_n=10,
+                score_threshold=0.7,
+                decimals=2,
+                seed=42,
                 precursor_mz_tolerance_da=tol,
             )
             tops.append(str(result.candidate_stats.iloc[0]["candidate_id"]))
@@ -148,8 +178,16 @@ class TestMetrics:
     def test_the_cosine_family_recovers_the_true_match(self, queries, library, metric):
         query = queries[0]
         result = confidence_aware_match(
-            query_spectrum=query, library_spectra=library, similarity_metric=metric,
-            B=10, top_n=5, score_threshold=0.7, decimals=2, seed=42,
+            query_spectrum=query,
+            library_spectra=library,
+            similarity_metric=metric,
+            B=10,
+            top_n=5,
+            score_threshold=0.7,
+            decimals=2,
+            seed=42,
             precursor_mz_tolerance_da=0.02,
         )
-        assert str(result.candidate_stats.iloc[0]["candidate_id"]) == get_spectrum_id(query)
+        assert str(result.candidate_stats.iloc[0]["candidate_id"]) == get_spectrum_id(
+            query
+        )

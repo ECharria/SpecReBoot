@@ -1,19 +1,20 @@
 # specreboot/library/library_matching.py
 from __future__ import annotations
 
+from collections.abc import Sequence
 from dataclasses import dataclass, field
-from typing import Dict, List, Sequence
+from pathlib import Path
 
 import numpy as np
 import pandas as pd
 from matchms import Spectrum, calculate_scores
 
-from specreboot.binning.binning import global_bins, bin_spectra
-
+from specreboot.binning.binning import bin_spectra, global_bins
 
 # -----------------------------------------------------------------------------
 # Data containers
 # -----------------------------------------------------------------------------
+
 
 @dataclass
 class CandidateMatch:
@@ -22,7 +23,9 @@ class CandidateMatch:
     candidate_id: str
     original_score: float
     original_rank: int
-    is_analog: bool = False  # True when matched by analog search (no precursor m/z match)
+    is_analog: bool = (
+        False  # True when matched by analog search (no precursor m/z match)
+    )
 
 
 @dataclass
@@ -53,12 +56,13 @@ class ConfidenceAwareResult:
     # Maps candidate_id → the actual matched library Spectrum object so that
     # reporting helpers can read spectrum.metadata directly without a second
     # pass through the full library.
-    id_to_spectrum: Dict[str, Spectrum] = field(default_factory=dict)
+    id_to_spectrum: dict[str, Spectrum] = field(default_factory=dict)
 
 
 # -----------------------------------------------------------------------------
 # Core helpers
 # -----------------------------------------------------------------------------
+
 
 def get_spectrum_id(spectrum: Spectrum, fallback_prefix: str = "spec") -> str:
     """
@@ -107,7 +111,7 @@ def score_candidates(
     query_spectrum: Spectrum,
     library_spectra: Sequence[Spectrum],
     similarity_metric: object,
-) -> List[CandidateMatch]:
+) -> list[CandidateMatch]:
     """
     Score one query against all library spectra using ``calculate_scores``
     and return a ranked list of ``CandidateMatch`` objects.
@@ -156,7 +160,8 @@ def restrict_library_to_top_n(
     top_matches = list(ranked_matches[:top_n])
     top_ids = {m.candidate_id for m in top_matches}
     restricted_library = [
-        lib for lib in library_spectra
+        lib
+        for lib in library_spectra
         if get_spectrum_id(lib, fallback_prefix="lib") in top_ids
     ]
     return top_matches, restricted_library
@@ -176,6 +181,7 @@ def compute_rank_stability_flags(
 # -----------------------------------------------------------------------------
 # Precursor m/z filter
 # -----------------------------------------------------------------------------
+
 
 def filter_by_precursor_mz(
     query_spectrum: Spectrum,
@@ -233,13 +239,15 @@ def filter_by_precursor_mz(
     query_pmz = float(query_pmz)
 
     filtered = [
-        s for s in library_spectra
+        s
+        for s in library_spectra
         if s.metadata.get("precursor_mz") is not None
         and abs(float(s.metadata["precursor_mz"]) - query_pmz) <= tolerance_da
     ]
 
     if not filtered:
         import warnings
+
         warnings.warn(
             f"Precursor m/z filter removed all library candidates for query "
             f"precursor_mz={query_pmz:.4f} Da (tolerance={tolerance_da} Da). "
@@ -256,6 +264,7 @@ def filter_by_precursor_mz(
 # -----------------------------------------------------------------------------
 # Single bootstrap replicate
 # -----------------------------------------------------------------------------
+
 
 def _run_single_library_bootstrap(
     b: int,
@@ -333,7 +342,9 @@ def _run_single_library_bootstrap(
         )
 
     boot_query = _filter_spectrum(query_binned, idx=0)
-    boot_library = [_filter_spectrum(lib, idx=i + 1) for i, lib in enumerate(library_binned)]
+    boot_library = [
+        _filter_spectrum(lib, idx=i + 1) for i, lib in enumerate(library_binned)
+    ]
 
     # --- Asymmetric scoring: one query vs. all candidates ---
     scores_obj = calculate_scores(
@@ -382,6 +393,7 @@ def _run_single_library_bootstrap(
 # -----------------------------------------------------------------------------
 # Main workflow
 # -----------------------------------------------------------------------------
+
 
 def confidence_aware_match(
     query_spectrum: Spectrum,
@@ -490,13 +502,14 @@ def confidence_aware_match(
     # all candidates are effectively analogs — they share no precursor mass with
     # the query — so they are marked is_analog=True.
     query_pmz = query_spectrum.metadata.get("precursor_mz")
-    precursor_filter_applied = (
-        query_pmz is not None
-        and len(library_filtered) < len(library_spectra)
+    precursor_filter_applied = query_pmz is not None and len(library_filtered) < len(
+        library_spectra
     )
 
     # Step 1: score precursor-matched (exact) candidates.
-    filtered_ranked = score_candidates(query_spectrum, library_filtered, similarity_metric)
+    filtered_ranked = score_candidates(
+        query_spectrum, library_filtered, similarity_metric
+    )
     exact_top = filtered_ranked[:top_n]
 
     # If the filter fell back, flag every candidate from the full-library search
@@ -512,13 +525,18 @@ def confidence_aware_match(
     if analog_search and precursor_filter_applied:
         n_needed = top_n - len(exact_top)
         if n_needed > 0:
-            filtered_ids = {get_spectrum_id(s, fallback_prefix="lib") for s in library_filtered}
+            filtered_ids = {
+                get_spectrum_id(s, fallback_prefix="lib") for s in library_filtered
+            }
             library_analog = [
-                s for s in library_spectra
+                s
+                for s in library_spectra
                 if get_spectrum_id(s, fallback_prefix="lib") not in filtered_ids
             ]
             if library_analog:
-                analog_full = score_candidates(query_spectrum, library_analog, similarity_metric)
+                analog_full = score_candidates(
+                    query_spectrum, library_analog, similarity_metric
+                )
                 for m in analog_full[:n_needed]:
                     m.is_analog = True
                 analog_matches = analog_full[:n_needed]
@@ -540,7 +558,8 @@ def confidence_aware_match(
     # Build restricted library from both filtered and analog spectra.
     top_ids = {m.candidate_id for m in top_matches}
     restricted_library = [
-        s for s in library_spectra
+        s
+        for s in library_spectra
         if get_spectrum_id(s, fallback_prefix="lib") in top_ids
     ]
 
@@ -549,9 +568,8 @@ def confidence_aware_match(
 
     # Build id → Spectrum mapping for direct metadata access in reporting.
     # This avoids any secondary lookup through the full library later.
-    id_to_spectrum: Dict[str, Spectrum] = {
-        get_spectrum_id(s, fallback_prefix="lib"): s
-        for s in restricted_library
+    id_to_spectrum: dict[str, Spectrum] = {
+        get_spectrum_id(s, fallback_prefix="lib"): s for s in restricted_library
     }
 
     # Step 3: build global bins from the query only — ensures bootstrap
@@ -587,12 +605,12 @@ def confidence_aware_match(
     ]
 
     # Step 5: bootstrap replicates
-    score_records:   dict[str, list[float]] = {cid: [] for cid in candidate_ids}
-    support_records: dict[str, list[int]]   = {cid: [] for cid in candidate_ids}
-    top1_records:    dict[str, list[int]]   = {cid: [] for cid in candidate_ids}
-    top3_records:    dict[str, list[int]]   = {cid: [] for cid in candidate_ids}
-    top5_records:    dict[str, list[int]]   = {cid: [] for cid in candidate_ids}
-    rank_records:    dict[str, list[int]]   = {cid: [] for cid in candidate_ids}
+    score_records: dict[str, list[float]] = {cid: [] for cid in candidate_ids}
+    support_records: dict[str, list[int]] = {cid: [] for cid in candidate_ids}
+    top1_records: dict[str, list[int]] = {cid: [] for cid in candidate_ids}
+    top3_records: dict[str, list[int]] = {cid: [] for cid in candidate_ids}
+    top5_records: dict[str, list[int]] = {cid: [] for cid in candidate_ids}
+    rank_records: dict[str, list[int]] = {cid: [] for cid in candidate_ids}
 
     for b in range(B):
         res = _run_single_library_bootstrap(
@@ -605,7 +623,6 @@ def confidence_aware_match(
             seed=seed,
             score_threshold=score_threshold,
         )
-
 
         for cid, score in res["boot_scores"]:
             score_records[cid].append(score)
@@ -620,33 +637,34 @@ def confidence_aware_match(
     stats_rows = []
     for match in top_matches:
         cid = match.candidate_id
-        scores  = np.asarray(score_records[cid],   dtype=float)
+        scores = np.asarray(score_records[cid], dtype=float)
         support = np.asarray(support_records[cid], dtype=float)
-        top1s   = np.asarray(top1_records[cid],    dtype=float)
-        top3s   = np.asarray(top3_records[cid],    dtype=float)
-        top5s   = np.asarray(top5_records[cid],    dtype=float)
-        ranks   = np.asarray(rank_records[cid],    dtype=float)
+        top1s = np.asarray(top1_records[cid], dtype=float)
+        top3s = np.asarray(top3_records[cid], dtype=float)
+        top5s = np.asarray(top5_records[cid], dtype=float)
+        ranks = np.asarray(rank_records[cid], dtype=float)
 
-        stats_rows.append(BootstrapCandidateStats(
-            candidate_id=cid,
-            original_score=match.original_score,
-            original_rank=match.original_rank,
-            is_analog=match.is_analog,
-            match_support=float(support.mean()),
-            score_mean=float(scores.mean()),
-            score_std=float(scores.std(ddof=1)) if len(scores) > 1 else 0.0,
-            top1_stability=float(top1s.mean()),
-            top3_stability=float(top3s.mean()),
-            top5_stability=float(top5s.mean()),
-            mean_rank=float(ranks.mean()),
-        ))
+        stats_rows.append(
+            BootstrapCandidateStats(
+                candidate_id=cid,
+                original_score=match.original_score,
+                original_rank=match.original_rank,
+                is_analog=match.is_analog,
+                match_support=float(support.mean()),
+                score_mean=float(scores.mean()),
+                score_std=float(scores.std(ddof=1)) if len(scores) > 1 else 0.0,
+                top1_stability=float(top1s.mean()),
+                top3_stability=float(top3s.mean()),
+                top5_stability=float(top5s.mean()),
+                mean_rank=float(ranks.mean()),
+            )
+        )
 
     candidate_stats = pd.DataFrame([vars(row) for row in stats_rows])
     candidate_stats = candidate_stats.sort_values(
         by=["original_rank", "top1_stability", "match_support"],
         ascending=[True, False, False],
     ).reset_index(drop=True)
-
 
     return ConfidenceAwareResult(
         query_id=query_id,
@@ -660,6 +678,7 @@ def confidence_aware_match(
 # -----------------------------------------------------------------------------
 # Reporting helpers
 # -----------------------------------------------------------------------------
+
 
 def summarize_top_annotation(
     result: ConfidenceAwareResult,
@@ -684,10 +703,10 @@ def summarize_top_annotation(
     lines = [f"Query {result.query_id} — top-{min(top_n, len(rows))} annotations:"]
 
     for i, (_, row) in enumerate(rows.iterrows(), start=1):
-        cid  = row["candidate_id"]
+        cid = row["candidate_id"]
         spec = result.id_to_spectrum.get(cid)
-        md   = spec.metadata if spec else {}
-        name   = md.get("compound_name") or md.get("name") or cid
+        md = spec.metadata if spec else {}
+        name = md.get("compound_name") or md.get("name") or cid
         smiles = md.get("smiles")
 
         line = (
@@ -717,43 +736,45 @@ def _build_top_n_df(
     for rank, (_, stats_row) in enumerate(
         result.candidate_stats.head(top_n).iterrows(), start=1
     ):
-        cid  = stats_row["candidate_id"]
+        cid = stats_row["candidate_id"]
         spec = result.id_to_spectrum.get(cid)
-        md   = spec.metadata if spec else {}
+        md = spec.metadata if spec else {}
 
-        rows.append({
-            "query_id":          result.query_id,
-            "rank":              rank,
-            "candidate_id":      cid,
-            "is_analog":         stats_row.get("is_analog", False),
-            # metadata read straight from spectrum.metadata
-            "name":              md.get("compound_name") or md.get("name"),
-            "smiles":            md.get("smiles"),
-            "inchikey":          md.get("inchikey"),
-            "inchi":             md.get("inchi"),
-            "formula":           md.get("formula"),
-            "precursor_mz":      md.get("precursor_mz"),
-            "adduct":            md.get("adduct"),
-            "instrument_type":   md.get("instrument_type"),
-            "collision_energy":  md.get("collision_energy"),
-            # bootstrap metrics
-            "original_score":             stats_row["original_score"],
-            "original_rank":              stats_row["original_rank"],
-            "match_support":              stats_row["match_support"],
-            "score_mean":                 stats_row["score_mean"],
-            "score_std":                  stats_row["score_std"],
-            "top1_stability":             stats_row["top1_stability"],
-            "top3_stability":             stats_row["top3_stability"],
-            "top5_stability":             stats_row["top5_stability"],
-            "mean_rank":                  stats_row["mean_rank"],
-        })
+        rows.append(
+            {
+                "query_id": result.query_id,
+                "rank": rank,
+                "candidate_id": cid,
+                "is_analog": stats_row.get("is_analog", False),
+                # metadata read straight from spectrum.metadata
+                "name": md.get("compound_name") or md.get("name"),
+                "smiles": md.get("smiles"),
+                "inchikey": md.get("inchikey"),
+                "inchi": md.get("inchi"),
+                "formula": md.get("formula"),
+                "precursor_mz": md.get("precursor_mz"),
+                "adduct": md.get("adduct"),
+                "instrument_type": md.get("instrument_type"),
+                "collision_energy": md.get("collision_energy"),
+                # bootstrap metrics
+                "original_score": stats_row["original_score"],
+                "original_rank": stats_row["original_rank"],
+                "match_support": stats_row["match_support"],
+                "score_mean": stats_row["score_mean"],
+                "score_std": stats_row["score_std"],
+                "top1_stability": stats_row["top1_stability"],
+                "top3_stability": stats_row["top3_stability"],
+                "top5_stability": stats_row["top5_stability"],
+                "mean_rank": stats_row["mean_rank"],
+            }
+        )
 
     return pd.DataFrame(rows)
 
 
 def save_results(
     result: ConfidenceAwareResult,
-    outdir: "str | Path",
+    outdir: str | Path,
     prefix: str = "lib_match",
     top_n: int = 5,
 ) -> None:
@@ -777,8 +798,6 @@ def save_results(
     top_n:
         Number of top candidates to save (default 5).
     """
-    from pathlib import Path
-
     outdir = Path(outdir)
     outdir.mkdir(parents=True, exist_ok=True)
 
@@ -789,8 +808,8 @@ def save_results(
 
 
 def collect_results(
-    results: "list[ConfidenceAwareResult]",
-    outdir: "str | Path",
+    results: list[ConfidenceAwareResult],
+    outdir: str | Path,
     prefix: str = "lib_match",
     top_n: int = 5,
 ) -> tuple[pd.DataFrame, pd.DataFrame]:
@@ -837,8 +856,6 @@ def collect_results(
         # Filter to top-1 only:
         top1 = top_hits[top_hits["rank"] == 1]
     """
-    from pathlib import Path
-
     outdir = Path(outdir)
     outdir.mkdir(parents=True, exist_ok=True)
 
@@ -854,7 +871,9 @@ def collect_results(
         stats_frames.append(df)
 
     all_candidate_stats = pd.concat(stats_frames, ignore_index=True)
-    all_candidate_stats.to_csv(outdir / f"{prefix}_all_candidate_stats.csv", index=False)
+    all_candidate_stats.to_csv(
+        outdir / f"{prefix}_all_candidate_stats.csv", index=False
+    )
 
     return all_top_hits, all_candidate_stats
 
@@ -865,7 +884,6 @@ def deduce_spectrum_adducts(spectra, metadata):
         adducts[row_id] = adduct
 
     for spectrum in spectra:
-
         spectrum_id = spectrum.get("feature_id")
         if spectrum_id is None:
             continue
@@ -875,5 +893,3 @@ def deduce_spectrum_adducts(spectra, metadata):
             continue
 
         spectrum.set("adduct", adduct)
-
-
