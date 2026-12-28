@@ -68,6 +68,11 @@ This helps you:
 - **Threshold network** = build using similarity **and** edge support thresholds
 - **Rescued edges** = connections with high edge support but spectral similarity below threshold
 
+> **How the resampling works in practice:** in each replicate the global m/z bins are drawn
+> with replacement and then de-duplicated, so a replicate keeps a random subset of roughly
+> 63% of the bins. A bin drawn more than once is not given more weight. Phylogenetic
+> bootstrapping was the inspiration for SpecReBoot, but not an exact copy of it.
+
 ---
 
 ## Similarity scores supported
@@ -92,16 +97,28 @@ SpecReBoot can run multiple similarity methods so you can compare results across
 
 Bootstrapping is a computationally expensive step, so SpecReBoot uses a **batched thread-pool** strategy via Python's `concurrent.futures.ThreadPoolExecutor`:
 
-1. The `B` bootstrap replicates, for >50,000 spectra, these are divided in batches `--batch-size` (default: 10).
-2. If there are mutiple batches, each is submitted as an independent task to a pool of `--n-jobs` worker threads (default: 8).
-3. Within a batch, replicates run sequentially — similarity scoring via `matchms.calculate_scores` releases the GIL, so threads provide parallelism for heavy steps.
-4. In **fast mode** (default), each batch returns only aggregated pair-similarity sums and edge-support counts, minimising memory overhead during parallel execution.
+1. The `B` bootstrap replicates are split into batches of `--batch-size` replicates.
+   By default (unset), datasets with fewer than 50,000 spectra run as a single batch,
+   and larger datasets use batches of 10.
+2. Each batch is submitted as an independent task to a pool of `--n-jobs` worker threads (default: 8).
+   A single batch is a single task, so **only one thread does work when there is one batch**;
+   `--n-jobs` only has an effect when there are several batches.
+3. Within a batch, replicates run sequentially. Similarity scoring releases the GIL, so threads
+   run the heavy scoring steps in parallel.
+4. In **fast mode** (default), each batch returns only aggregated pair-similarity sums and edge-support counts.
 5. In **history mode** (`--return-history` or `--track-bins`), each batch returns per-replicate results which are merged and sorted after all threads complete.
+
+The batch size does not change the result, because each replicate is seeded from its own global index.
 
 ### Tuning performance
 
-* **`--batch-size`**: Controls the granularity of work units sent to the thread pool. Smaller batches increase parallelism but add scheduling overhead. Larger batches reduce overhead but may leave some threads idle near the end.
-* **`--n-jobs`**: Number of concurrent worker threads.
+* **`--batch-size`**: Controls how the replicates are split into tasks for the thread pool.
+  More batches mean more parallelism and a shorter runtime, but **higher peak memory**:
+  each batch keeps its own n × n accumulator matrices, and all batch results are held until
+  every batch has finished. Peak memory therefore grows with the number of batches.
+  As a rough guide, one n × n matrix takes n² × 8 bytes (about 20 GB at 50,000 spectra).
+  On large datasets, choose a batch size that fits your machine's memory.
+* **`--n-jobs`**: Number of concurrent worker threads. Only useful when there are at least as many batches.
 
 ---
 
