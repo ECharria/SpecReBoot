@@ -79,7 +79,7 @@ def build_parser(p: argparse.ArgumentParser):
         default=100,
         help=(
             "Number of bootstrap replicates. "
-            "Each replicate resamples peaks (within each spectrum) and recomputes similarities. "
+            "Each replicate resamples the global m/z bins and recomputes similarities. "
             "Higher B = more stable edge-support estimates but slower runtime. "
             "Typical: 30 (quick), 100 (standard), 300+ (high confidence)."
         ),
@@ -111,7 +111,9 @@ def build_parser(p: argparse.ArgumentParser):
         default=None,
         help=(
             "Number of bootstrap iterations to run in each batch. "
-            "This only bounds peak memory usage and does not change the result. "
+            "Batches run in parallel over --n-jobs threads, so more batches are faster "
+            "but use more peak memory (each batch keeps its own n x n matrices). "
+            "Does not change the result. "
             "Default (unset) picks it automatically: a single batch for datasets "
             "with fewer than 50,000 features, and batches of 10 for larger ones."
         ),
