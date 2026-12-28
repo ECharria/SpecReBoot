@@ -230,7 +230,6 @@ def build_parser(p: argparse.ArgumentParser):
 def _make_similarity(args):
     """Create the similarity object selected through the CLI arguments."""
     sim = args.similarity
-    sim = args.similarity
     if sim == "modcos":
         sim = "modcosine"
 
