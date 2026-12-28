@@ -42,9 +42,10 @@ def calculate_bootstrapping(
     n_jobs : int
         Number of workers used for parallel batch execution.
     batch_size : int or None
-        Number of bootstrap replicates processed per batch. This only limits the
-        peak memory usage for very large datasets (>= 50.000 features) and does not
-        change the result, because each replicate is seeded on its own global index.
+        Number of bootstrap replicates processed per batch. Batches run in parallel
+        over n_jobs threads, so more batches are faster but raise peak memory: each
+        batch keeps its own n x n accumulators until all batches finish. This does
+        not change the result, because each replicate is seeded on its own global index.
         If None, the batch size is picked automatically: one single batch for the
         smaller datasets and LARGE_DATA_BATCH_SIZE for the larger ones. An explicit
         integer is always used as given.
