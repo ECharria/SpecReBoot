@@ -11,11 +11,55 @@ from specreboot.networking.gnps_style import (
 )
 
 
+def read_matrix(csv_path: Path, label_map_csv: Path | None = None) -> pd.DataFrame:
+    """Read a square matrix saved by the gnps workflow, with its spectrum labels.
+
+    Current runs store the labels as the first column. CSVs from older runs were
+    saved without labels; for those, pass the `<prefix>_label_map.csv` written next
+    to them, whose `out_label` column lists the labels in row order.
+    """
+    # Read everything as strings first so labels such as "007" or "5__1" survive.
+    raw = pd.read_csv(csv_path, header=0, index_col=None, dtype=str)
+    labelled = raw.shape[1] == raw.shape[0] + 1
+
+    if labelled:
+        df = raw.set_index(raw.columns[0])
+        df.index.name = None
+    else:
+        df = raw
+        if label_map_csv is None:
+            raise ValueError(
+                f"{csv_path} has no row labels (it was saved by an older SpecReBoot "
+                "version). Pass the matching <prefix>_label_map.csv via --label-map-csv."
+            )
+        labels = pd.read_csv(label_map_csv, dtype=str)["out_label"].tolist()
+        if len(labels) != len(df):
+            raise ValueError(
+                f"{label_map_csv} lists {len(labels)} labels, "
+                f"but {csv_path} has {len(df)} rows."
+            )
+        df.index = labels
+        df.columns = labels
+
+    df = df.astype(float)
+    df.index = df.index.astype(str)
+    df.columns = df.columns.astype(str)
+    if df.index.tolist() != df.columns.tolist():
+        raise ValueError(f"{csv_path}: row and column labels do not match.")
+    return df
+
+
 def main():
     p = argparse.ArgumentParser()
     p.add_argument("--mean-sim-csv", type=Path, required=True)
     p.add_argument("--edge-sup-csv", type=Path, required=True)
     p.add_argument("--gnps-graphml", type=Path, required=True)
+    p.add_argument(
+        "--label-map-csv",
+        type=Path,
+        default=None,
+        help="<prefix>_label_map.csv; only needed for CSVs saved by older versions",
+    )
     p.add_argument("--outdir", type=Path, default=Path("."))
     p.add_argument("--prefix", default="Res_GNPS")
     p.add_argument("--candidate-node-attrs", nargs="+", default=["id"])
@@ -27,17 +71,8 @@ def main():
 
     args.outdir.mkdir(parents=True, exist_ok=True)
 
-    df_mean_sim = pd.read_csv(args.mean_sim_csv, header=0, index_col=None)
-    df_mean_sim.index = range(1, len(df_mean_sim) + 1)
-
-    df_edge_sup = pd.read_csv(args.edge_sup_csv, header=0, index_col=None)
-    df_edge_sup.index = range(1, len(df_edge_sup) + 1)
-
-    # Sequential scan numbers (1,2,3...) match GraphML node IDs directly
-    df_mean_sim.index = df_mean_sim.index.astype(str)
-    df_mean_sim.columns = df_mean_sim.columns.map(lambda x: str(int(x)))
-    df_edge_sup.index = df_edge_sup.index.astype(str)
-    df_edge_sup.columns = df_edge_sup.columns.map(lambda x: str(int(x)))
+    df_mean_sim = read_matrix(args.mean_sim_csv, args.label_map_csv)
+    df_edge_sup = read_matrix(args.edge_sup_csv, args.label_map_csv)
 
     print("Index sample:", df_mean_sim.index[:5].tolist())
 

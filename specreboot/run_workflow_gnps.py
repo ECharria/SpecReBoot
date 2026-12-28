@@ -247,6 +247,16 @@ def _make_similarity(args):
     raise ValueError(f"Unknown similarity: {args.similarity}")
 
 
+def save_matrices(df_mean_sim, df_edge_sup, outdir: Path, prefix: str) -> None:
+    """Save the mean similarity and edge support matrices, keeping the spectrum labels.
+
+    The labels are written as the first column, so rebuild_gnps_graphs can map the
+    rows back to GNPS nodes without assuming they are numbered 1..N.
+    """
+    df_mean_sim.to_csv(outdir / f"{prefix}_bootstrap_mean_similarity.csv")
+    df_edge_sup.to_csv(outdir / f"{prefix}_bootstrap_edge_support.csv")
+
+
 def run(args):
     """Run the full GNPS workflow from spectra loading to graph export."""
     args.outdir.mkdir(parents=True, exist_ok=True)
@@ -291,12 +301,7 @@ def run(args):
 
     # --- Export similarity, support, and label-map outputs ---
     if args.save_matrices:
-        df_mean_sim.to_csv(
-            args.outdir / f"{args.prefix}_bootstrap_mean_similarity.csv", index=False
-        )
-        df_edge_sup.to_csv(
-            args.outdir / f"{args.prefix}_bootstrap_edge_support.csv", index=False
-        )
+        save_matrices(df_mean_sim, df_edge_sup, args.outdir, args.prefix)
     label_map.to_csv(args.outdir / f"{args.prefix}_label_map.csv", index=False)
 
     # --- Map bootstrap labels back to GNPS node identifiers and add edges to the GNPS graph ---
